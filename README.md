@@ -11,6 +11,8 @@ dashboard nativa come pannello nella sidebar (Ingress) e una CLI via SSH.
 [![Ingress](https://img.shields.io/badge/Ingress-s%C3%AC-success)](hermes_agent/config.yaml)
 [![Upstream](https://img.shields.io/badge/upstream-NousResearch%2Fhermes--agent-blueviolet?logo=github)](https://github.com/NousResearch/hermes-agent)
 [![Licenza](https://img.shields.io/badge/licenza-MIT-green)](LICENSE)
+[![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-EA4AAA?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/savez)
+[![Offrimi una birra](https://img.shields.io/badge/Offrimi%20una%20birra-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/goeokwihgz)
 
 </div>
 
