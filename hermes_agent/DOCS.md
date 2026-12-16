@@ -25,7 +25,7 @@ dipendenze a runtime senza passare dal controllo che blocca gli
 "Modello di sicurezza" sotto), non configurabili da questa App.
 
 Ogni versione dell'App installa **una versione fissa di `hermes-agent`**
-(dalla 0.9.0: v0.23.1), verificata al build sul suo commit. Il pulsante
+(dalla 0.10.0: v1.0.5), verificata al build sul suo commit. Il pulsante
 "Update" della dashboard è disattivato: Hermes si aggiorna aggiornando
 l'App (vedi "Aggiornare" sotto).
 
@@ -320,6 +320,14 @@ installa nulla a runtime per gli altri toolset (`security.allow_lazy_installs: f
   installerebbero a runtime (`npm install`, script di setup con
   `shell=True`) sono bloccati da `nginx.conf`, perché bypassavano il
   blocco delle installazioni a runtime che protegge questa App.
+- **Il token di sessione della dashboard sta nell'HTML del pannello**: dalla
+  v1.0.0 Hermes non lo mette più nella pagina e lo consegna con un link
+  monouso stampato su un terminale, che sotto Ingress nessuno vede. L'App ne
+  genera uno nuovo a ogni avvio, lo tiene in un file leggibile solo da root e
+  dall'utente `hermes`, e nginx lo inietta nell'HTML. Chi apre il pannello lo
+  riceve: è già vero che chi apre il pannello ha una shell (vedi sopra), ma
+  non aprire a terzi l'accesso a quella pagina (niente porta pubblica, niente
+  proxy che la memorizzi).
 - **Il token di HA finisce nei backup di Home Assistant**: `.env` vive in
   `/data/hermes`, che è dentro `/data` dell'App e quindi incluso nei backup
   standard di HA (solo la cache è esclusa via `backup_exclude`). Chi ha

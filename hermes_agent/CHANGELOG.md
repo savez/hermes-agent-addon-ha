@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.10.0
+
+**Hermes Agent v1.0.5** (da v0.23.1, commit `e84079c`). Plugin ufficiale
+`homeassistant` riallineato allo SHA del catalogo di questo tag (`a2cd37a`,
+versione 2.0.5, prima 2.0.1).
+
+**La dashboard non mette più il token di sessione nell'HTML, quindi l'App lo
+inietta con nginx.** Dalla v1.0.0 la dashboard autonoma ha `html_token=False`:
+il token arriva solo con un link di lancio monouso stampato su un terminale,
+che sotto Ingress nessuno vede. Provato sull'immagine 1.0.5 senza correzione:
+`/` risponde 200 ma `/api/config` e `/api/sessions` danno 401, il pannello
+resterebbe vuoto. Ora `dashboard/run` genera un token a ogni avvio in
+`/run/hermes-dashboard-token` (0600; stabile se s6 riavvia solo la
+dashboard), la dashboard lo legge con `HERMES_DASHBOARD_SESSION_TOKEN=file:...`
+e `nginx/run` lo mette in un include che `nginx.conf` inietta in testa
+all'HTML con `sub_filter`. È un'eccezione dichiarata alla regola 6 del
+`CLAUDE.md`; la barriera resta il login di Home Assistant (regole 5 e 7).
+
+- Controllati a monte, invariati: Python 3.14, uv 0.13.5, pnpm 12.15.0 (stessi
+  sha256), `uv.lock` `revision = 5`, ancora di `web/vite.config.ts` per la
+  patch di Ingress, gestione di `X-Forwarded-Prefix`. Nuovo
+  `hermes_cli/left_core_migration/` (prima un solo file): letto solo a
+  campione.
+- Verificato nell'immagine arm64 costruita in locale (builder `kiri`):
+  `hermes --version` dà v1.0.5 sul commit atteso, il build verifica commit,
+  pnpm e patch di Vite; con la dashboard come uid 1000 e nginx davanti
+  (richieste con `X-Ingress-Path`, anche con `Accept-Encoding: gzip`)
+  l'HTML contiene il token una volta sola e il prefisso giusto; `/api/config`
+  e `/api/sessions` danno 200 col token e 401 senza o con un token errato;
+  `/api/pty` e `/api/ws` si aprono con l'Origin di Home Assistant (la chat
+  manda `gateway.ready`) e sono rifiutati senza token; il processo della
+  dashboard non ha il token nell'ambiente.
+- **Non verificato:** gli script `run` sotto s6 e bashio (provata in `sh` la
+  stessa logica, non il servizio); un browser vero e `hermes --tui`; il Pi;
+  l'amd64; le note di rilascio della 1.0 e `LEFT_CORE` oltre un controllo a
+  campione. `docs/CHECKLIST-PI.md`, citato dal `CLAUDE.md`, non esiste nel
+  repo.
+
 ## 0.9.0
 
 **Hermes Agent v0.23.1** (da v0.22.5, commit `3b42157`, 7483 commit a monte,

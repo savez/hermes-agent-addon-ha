@@ -17,6 +17,23 @@ export HERMES_HOME=/data/hermes
 # (HERMES_HA_TOKEN): quello del Supervisor non serve nel loro ambiente.
 unset SUPERVISOR_TOKEN
 
+# Dalla v1.0.0 di Hermes la dashboard non mette più il token di sessione
+# nell'HTML (HERMES_DASHBOARD_SESSION_TOKEN provisionato dall'operatore, un
+# link di lancio monouso altrimenti): sotto Ingress nessuno vede quel link e
+# le chiamate /api/* darebbero 401. Il token si genera a ogni avvio, la
+# dashboard lo legge da file (non compare nell'ambiente di nessun processo) e
+# nginx lo inietta nell'HTML (nginx/run, nginx.conf). Solo l'utente hermes e
+# root possono leggere il file.
+token_file=/run/hermes-dashboard-token
+# Se s6 riavvia solo la dashboard il token resta lo stesso: nginx lo ha già
+# letto una volta sola, e un token nuovo darebbe 401 fino al riavvio di nginx.
+umask 077
+if [ ! -s "${token_file}" ]; then
+    head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' > "${token_file}"
+fi
+chown hermes "${token_file}"
+export HERMES_DASHBOARD_SESSION_TOKEN="file:${token_file}"
+
 bashio::log.info "Avvio Hermes Dashboard su 127.0.0.1:8788"
 cd /opt/hermes-agent || exit 1
 # --skip-build: la dashboard è già compilata nell'immagine (il Dockerfile
