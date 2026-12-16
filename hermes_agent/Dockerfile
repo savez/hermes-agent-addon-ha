@@ -40,8 +40,8 @@ SHELL ["/bin/bash", "-c"]
 # HA_PLUGIN_SHA (sotto) e si ricontrolla PYTHON_VERSION — checklist in
 # CLAUDE.md.
 ARG HERMES_REPO=https://github.com/NousResearch/hermes-agent.git
-ARG HERMES_REF=v0.23.1
-ARG HERMES_COMMIT=3b421578588243f920886e6fe79a6faa87ea026e
+ARG HERMES_REF=v1.0.5
+ARG HERMES_COMMIT=e84079c39520fd83a678a41cbeaab2c01dc4c114
 # Extra di hermes-agent installati in fase di build. I provider non elencati
 # qui non potranno essere installati a runtime (lazy install disattivato).
 # OpenAI / OpenRouter / endpoint compatibili OpenAI sono già nel core.
@@ -100,11 +100,11 @@ RUN set -eu; \
 # `homeassistant` è uscito dal core di Hermes nella v0.21.6 e a monte si
 # installa dal catalogo al primo avvio, ma solo con i lazy install attivi: da
 # noi sono spenti (regola #9), quindi lo mettiamo nell'immagine. Lo SHA è
-# quello di `plugin-catalog/homeassistant.yaml` di HERMES_REF (versione 2.0.1):
+# quello di `plugin-catalog/homeassistant.yaml` di HERMES_REF (versione 2.0.5):
 # va riallineato a ogni salto di versione di Hermes. Unica dipendenza aiohttp,
 # già nel venv (controllo di import sotto).
 ARG HA_PLUGIN_REPO=https://github.com/NousResearch/hermes-official-plugins.git
-ARG HA_PLUGIN_SHA=e7a218f26db88426ab3e7376f0e000b6e356f5e7
+ARG HA_PLUGIN_SHA=a2cd37a61a887b9f82125be046bb7e096e349610
 RUN set -eu; \
     git clone --filter=blob:none --no-checkout "${HA_PLUGIN_REPO}" /tmp/official-plugins; \
     git -C /tmp/official-plugins checkout -q "${HA_PLUGIN_SHA}" -- homeassistant; \

@@ -62,7 +62,14 @@ proteggono; dove una regola è un compromesso, il compromesso è dichiarato.
    anti-DNS-rebinding sull'`Origin` per le sole rotte WebSocket, dove il
    middleware HTTP non gira, e senza la riscrittura terminale e pannello
    laterale vengono rifiutati con 403. La Content-Security-Policy non si
-   tocca. L'access log **non** deve contenere il prefisso di Ingress, che
+   tocca. Dalla v1.0.0 c'è un'eccezione dichiarata: nginx inietta nell'HTML
+   (`sub_filter`) il token di sessione della dashboard, che Hermes non mette
+   più nella pagina (la dashboard autonoma non ha più `html_token`; il link
+   di lancio monouso esiste solo su un terminale, e sotto Ingress nessuno lo
+   vede: `/api/*` darebbe 401). Il token è generato a ogni avvio da
+   `dashboard/run` in `/run/hermes-dashboard-token` (stabile se s6 riavvia
+   solo la dashboard), letto dalla dashboard con `file:` e da `nginx/run`
+   per l'include. Non metterlo mai in un log o in un file sotto `/data`. L'access log **non** deve contenere il prefisso di Ingress, che
    include il token di sessione.
 7. **La dashboard non ha una password propria**: l'unica barriera è il login
    di Home Assistant, dietro cui sta il pannello Ingress. È il compromesso
@@ -142,6 +149,10 @@ Da fare tutto insieme, in una nuova versione dell'App:
 5. Build arm64 in locale. Nell'immagine non ci sono `node_modules` (dalla
    0.8.6): controlla che dashboard (`--skip-build`), terminale, chat e
    `hermes --tui` partano senza "stale or missing" o "Cannot find module".
+   Dalla v1.0.0 controlla anche che l'HTML servito da nginx contenga
+   `__HERMES_SESSION_TOKEN__` e che `/api/config` risponda 200 col token e
+   401 senza: se a monte cambia il modo di consegnare il token, il pannello
+   si carica ma resta vuoto.
 6. Verifica sul dispositivo con `docs/CHECKLIST-PI.md`.
 
 ## Convenzioni
