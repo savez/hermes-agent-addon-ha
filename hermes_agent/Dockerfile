@@ -278,6 +278,12 @@ RUN set -eux; \
 # 2026-10-12. Il `test -d ui-tui/node_modules` sotto è lì per far fallire il
 # build invece di consegnare quel ciclo.
 #
+# La Webapp (il Desktop di Hermes nel browser, `apps/desktop/dist-webapp`) si
+# compila con la ricetta sorgente `apps/desktop/scripts/build-webapp.mjs`, che
+# installa le dipendenze di Desktop in un workspace privato `.build/` (~1 GB,
+# cancellato nello stesso RUN come i node_modules). Dalla v1.0.0 la dashboard
+# è deprecata e la Webapp è servita dal gateway (CLAUDE.md, CHANGELOG 0.11.0).
+#
 # La TUI (chat della dashboard e `hermes --tui` via SSH) va compilata QUI.
 # Senza un bundle pronto Hermes la compila al primo uso dentro
 # /opt/hermes-agent/ui-tui/dist, cosa impossibile con /opt di root e i lazy
@@ -295,8 +301,9 @@ RUN set -eux; \
 # (in un RUN separato resterebbero nel layer di sopra): ~440 MB su ~2 GB.
 # A runtime non servono: la TUI compilata importa solo moduli interni di Node
 # e il frontend è già impacchettato in web_dist. Vale SOLO perché la
-# dashboard parte con `--skip-build` (s6-rc.d/dashboard/run): senza, Hermes
-# richiama node-deps.mjs e si torna al ciclo di riavvii del 2026-10-12.
+# dashboard parte con `--skip-build` (la 0.10.0 la lanciava da s6-rc.d/dashboard/run,
+# dalla 0.11.0 la dashboard non gira più): senza, Hermes richiama node-deps.mjs e
+# si torna al ciclo di riavvii del 2026-10-12.
 # Con pnpm la cancellazione include anche lo store (/tmp/pnpm-xdg).
 ARG PNPM_VERSION=12.15.0
 ARG PNPM_SHA256_AARCH64=8117d65f28e627e949d5fc65d63342266326826a56fa374317bf13fe1166a50e
@@ -324,8 +331,10 @@ RUN set -eux; \
     grep -q 'HERMES_BASE_PATH' hermes_cli/web_dist/assets/index-*.js; \
     node scripts/build/tui.mjs --source /opt/hermes-agent --out /opt/hermes-tui; \
     test -f /opt/hermes-tui/dist/entry.js; \
+    node apps/desktop/scripts/build-webapp.mjs; \
+    test -f apps/desktop/dist-webapp/index.html; \
     rm -rf node_modules web/node_modules ui-tui/node_modules ui-tui/packages/*/node_modules \
-        apps/*/node_modules /tmp/pnpm-xdg /opt/pnpm /usr/local/bin/pnpm
+        apps/*/node_modules .build /tmp/pnpm-xdg /opt/pnpm /usr/local/bin/pnpm
 
 # rootfs porta anche i plugin dell'App (/opt/hermes-app-plugins, oggi solo
 # image-render): codice nostro, collegato nei profili da render_config.py e
@@ -336,7 +345,6 @@ COPY rootfs /
 # reimpostiamo qui invece di affidarci ai file sorgente.
 RUN chmod 0755 \
         /etc/s6-overlay/scripts/init-hermes.sh \
-        /etc/s6-overlay/s6-rc.d/dashboard/run \
         /etc/s6-overlay/s6-rc.d/main-hermes/run \
         /etc/s6-overlay/s6-rc.d/nginx/run \
         /etc/s6-overlay/s6-rc.d/nginx/finish \
