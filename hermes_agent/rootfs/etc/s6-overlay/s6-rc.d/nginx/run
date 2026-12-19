@@ -1,9 +1,9 @@
 #!/command/with-contenv bashio
 # shellcheck shell=bash
-# Reverse proxy Ingress → Web UI.
+# Reverse proxy Ingress → Webapp (servita dal gateway su 127.0.0.1:8788).
 bashio::net.wait_for 8788 127.0.0.1 300
-# Token di sessione della dashboard (scritto da dashboard/run) in un include
-# che nginx.conf usa per iniettarlo nell'HTML. Esadecimale: sicuro tra apici.
+# Token di sessione del gateway (scritto da main-hermes/run) in un include
+# che nginx.conf usa per consegnarlo al browser. Esadecimale: sicuro tra apici.
 umask 077
 printf 'set $hermes_session_token "%s";\n' "$(cat /run/hermes-dashboard-token)" \
     > /run/nginx-session-token.conf

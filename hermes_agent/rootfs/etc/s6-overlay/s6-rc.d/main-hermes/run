@@ -28,6 +28,23 @@ export HERMES_S6_SUPERVISED_CHILD=1
 # non serve nell'ambiente del gateway.
 unset SUPERVISOR_TOKEN
 
-bashio::log.info "Avvio Hermes Gateway (canali di messaggistica)"
+# La Webapp (il Desktop di Hermes nel browser) la serve il gateway su
+# 127.0.0.1:8788 (webapp.* in config.yaml, render_config.py): sostituisce la
+# dashboard, deprecata dalla v1.0.0. Su loopback il suo browser entra solo con
+# il token di sessione, che Hermes non mette nella pagina (si consegna con un
+# link di lancio monouso stampato su un terminale: sotto Ingress nessuno lo
+# vede). Il token si genera a ogni avvio, il gateway lo legge da file (non
+# compare nell'ambiente di nessun processo) e nginx lo consegna al browser
+# (nginx/run, nginx.conf). Stabile se s6 riavvia solo il gateway: nginx lo ha
+# letto una volta sola.
+token_file=/run/hermes-dashboard-token
+umask 077
+if [ ! -s "${token_file}" ]; then
+    head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' > "${token_file}"
+fi
+chown hermes "${token_file}"
+export HERMES_DASHBOARD_SESSION_TOKEN="file:${token_file}"
+
+bashio::log.info "Avvio Hermes Gateway (canali di messaggistica e Webapp su 127.0.0.1:8788)"
 cd /opt/hermes-agent || exit 1
 exec s6-setuidgid hermes /opt/hermes-agent/.venv/bin/hermes gateway run --replace

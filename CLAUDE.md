@@ -2,7 +2,9 @@
 
 Add-on locale per Home Assistant OS che esegue
 [Hermes Agent](https://github.com/NousResearch/hermes-agent) con la sua
-dashboard nativa come pannello Ingress e una CLI raggiungibile via SSH.
+Webapp (il Desktop di Hermes nel browser) come pannello Ingress e una CLI
+raggiungibile via SSH. Fino alla 0.10.0 il pannello era la dashboard nativa,
+deprecata a monte dalla v1.0.0.
 Target di riferimento: Raspberry Pi 5 (aarch64) con HA OS, immagine
 costruita dal Supervisor sul dispositivo.
 
@@ -62,14 +64,25 @@ proteggono; dove una regola è un compromesso, il compromesso è dichiarato.
    anti-DNS-rebinding sull'`Origin` per le sole rotte WebSocket, dove il
    middleware HTTP non gira, e senza la riscrittura terminale e pannello
    laterale vengono rifiutati con 403. La Content-Security-Policy non si
-   tocca. Dalla v1.0.0 c'è un'eccezione dichiarata: nginx inietta nell'HTML
-   (`sub_filter`) il token di sessione della dashboard, che Hermes non mette
-   più nella pagina (la dashboard autonoma non ha più `html_token`; il link
-   di lancio monouso esiste solo su un terminale, e sotto Ingress nessuno lo
-   vede: `/api/*` darebbe 401). Il token è generato a ogni avvio da
-   `dashboard/run` in `/run/hermes-dashboard-token` (stabile se s6 riavvia
-   solo la dashboard), letto dalla dashboard con `file:` e da `nginx/run`
-   per l'include. Non metterlo mai in un log o in un file sotto `/data`. L'access log **non** deve contenere il prefisso di Ingress, che
+   tocca, tranne una direttiva: la Webapp risponde con `frame-ancestors
+   'none'` e il browser rifiuta l'iframe di Home Assistant ("non può aprire
+   questa pagina", riprodotto con Chrome in un iframe di prova), quindi nginx
+   la riscrive in `frame-ancestors 'self'` (`map` su
+   `$upstream_http_content_security_policy`) e lascia il resto com'è: gli
+   hash degli script li calcola il server a ogni risposta. Seconda eccezione
+   dichiarata, dalla v1.0.0: nginx consegna al browser il
+   token di sessione, che Hermes non mette più nella pagina (il link di
+   lancio monouso esiste solo su un terminale, e sotto Ingress nessuno lo
+   vede: `/api/*` darebbe 401). Lo fa servendo `hermes-ha-session.js`
+   (scrive il token nella `sessionStorage` della scheda, alla chiave che
+   usa la pagina di lancio della Webapp) e aggiungendo un `<script src>` a
+   quel file in fondo al `<head>` con `sub_filter`. Deve essere un file e
+   non uno script inline, perché la Webapp risponde con una CSP
+   (`script-src 'self'` più due hash) che bloccherebbe l'inline. Il token è
+   generato a ogni avvio da `main-hermes/run` in
+   `/run/hermes-dashboard-token` (stabile se s6 riavvia solo il gateway),
+   letto dal gateway con `file:` e da `nginx/run` per l'include. Non
+   metterlo mai in un log o in un file sotto `/data`. L'access log **non** deve contenere il prefisso di Ingress, che
    include il token di sessione.
 7. **La dashboard non ha una password propria**: l'unica barriera è il login
    di Home Assistant, dietro cui sta il pannello Ingress. È il compromesso
@@ -147,7 +160,7 @@ Da fare tutto insieme, in una nuova versione dell'App:
    `LEFT_CORE` in `hermes_cli/left_core_migration.py`, cercando funzioni
    uscite dal core.
 5. Build arm64 in locale. Nell'immagine non ci sono `node_modules` (dalla
-   0.8.6): controlla che dashboard (`--skip-build`), terminale, chat e
+   0.8.6): controlla che la Webapp (gateway con `webapp.enabled`), terminale, chat e
    `hermes --tui` partano senza "stale or missing" o "Cannot find module".
    Dalla v1.0.0 controlla anche che l'HTML servito da nginx contenga
    `__HERMES_SESSION_TOKEN__` e che `/api/config` risponda 200 col token e

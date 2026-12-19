@@ -1,5 +1,60 @@
 # Changelog
 
+## 0.11.1
+
+Ripubblica la 0.11.0 con la correzione dell'iframe: sul dispositivo girava ancora
+un `nginx.conf` senza la riscrittura di `frame-ancestors`, quindi Home Assistant
+mostrava "non può aprire questa pagina". Nessun altro cambiamento.
+
+## 0.11.0
+
+**Il pannello è la Webapp di Hermes, non più la dashboard** (deprecata a monte
+dalla v1.0.0: "slated for removal"). Stessa versione di Hermes della 0.10.0
+(v1.0.5). Il gateway (`main-hermes`) serve la Webapp su `127.0.0.1:8788`
+(`webapp.enabled`, `webapp.host`, `webapp.port` scritti da
+`render_config.py`), la stessa porta della dashboard: nginx e il watchdog non
+cambiano. Il servizio s6 `dashboard` non esiste più; nginx dipende da
+`main-hermes`.
+
+- **Build.** Il `Dockerfile` compila anche la Webapp
+  (`apps/desktop/scripts/build-webapp.mjs`, in `apps/desktop/dist-webapp`)
+  nello stesso `RUN` di pnpm. Il workspace privato `.build/` pesa ~1 GB e si
+  cancella nello stesso `RUN`: nell'immagine di prova `/opt/hermes-agent` è
+  1,1 GB (904 MB alla 0.9.0 senza Webapp). Sul Mac, in locale, la compilazione
+  dura circa un minuto; sul Pi non l'ho misurata.
+- **Token di sessione.** La Webapp, come la dashboard 1.0.x, non mette il token
+  nella pagina e su loopback il suo browser entra solo con un link di lancio
+  monouso stampato su un terminale. `main-hermes/run` genera il token (stabile
+  se s6 riavvia solo il gateway), il gateway lo legge con
+  `HERMES_DASHBOARD_SESSION_TOKEN=file:...`. nginx lo consegna al browser
+  servendo `/hermes-ha-session.js`, che lo scrive nella `sessionStorage` della
+  scheda alla chiave `hermes.webapp.session.v1:` + `[origin, base path]` (come
+  fa la pagina di lancio), con un `<script src>` aggiunto in fondo al `<head>`
+  da `sub_filter`. La 0.10.0 usava uno script inline: la Webapp risponde con
+  una CSP (`script-src 'self'` più due hash) che lo blocca, e il browser
+  mostrava "Sign in to Hermes". La CSP si tocca una sola volta, vedi sotto.
+- **L'iframe di Home Assistant.** La Webapp manda `frame-ancestors 'none'` nella
+  CSP, e il browser rifiutava il pannello ("Zen non può aprire questa pagina"
+  nel browser dell'utente; riprodotto con Chrome headless in un iframe di
+  prova, dove restava vuoto). nginx riscrive solo quella direttiva in
+  `frame-ancestors 'self'` con un `map` su
+  `$upstream_http_content_security_policy`; il resto della CSP resta quello del
+  server. Con la riscrittura l'iframe di prova mostra la Webapp.
+- Verificato nell'immagine arm64 costruita in locale (builder `kiri`), con il
+  gateway come uid 1000 e nginx davanti: `/api/config` e `/api/sessions` 200
+  col token e 401 senza; `/api/pty` e `/api/ws` si aprono con l'Origin di
+  Home Assistant; il terminale (`/api/host-terminal`) si apre con un ticket
+  monouso (`/api/webapp/socket-ticket`), come lo usa la Webapp; **Chrome headless** apre la Webapp già autenticata sia alla
+  radice sia dietro un prefisso Ingress simulato (`/ing/`, `X-Ingress-Path`) e
+  mostra la schermata di configurazione iniziale (home di prova vuota).
+- **Non verificato:** gli script `run` sotto s6 e bashio (provata la stessa
+  logica in `sh`); Home Assistant reale e l'iframe di Ingress; chat con un
+  modello vero, il terminale nel browser (provato solo il WebSocket con
+  ticket), `hermes --tui`; il Pi; l'amd64. Dopo il merge restano da rivedere in `DOCS.md` i molti
+  riferimenti a "dashboard" (Channels, Update, terminale) contro la UI della
+  Webapp, che è diversa. `web/` e la patch di Vite della dashboard sono ancora
+  nel build ma non servono più: da togliere in una release successiva.
+
 ## 0.10.0
 
 **Hermes Agent v1.0.5** (da v0.23.1, commit `e84079c`). Plugin ufficiale

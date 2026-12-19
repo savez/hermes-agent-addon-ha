@@ -5,11 +5,12 @@
 Questa App fa girare [Hermes Agent](https://github.com/NousResearch/hermes-agent)
 (NousResearch) dentro Home Assistant OS, con due modi per parlarci:
 
-- un pannello nella sidebar di HA (Ingress), che mostra la **dashboard
-  nativa di Hermes** (comando `hermes dashboard`, incluso nel pacchetto
-  stesso — non un progetto separato) per configurare provider/modello,
-  chattare, gestire le sessioni, i cron job, i profili e l'integrazione
-  MCP direttamente dalla UI;
+- un pannello nella sidebar di HA (Ingress), che mostra la **Webapp di
+  Hermes** (il Desktop di Hermes nel browser, servita dal gateway, incluso
+  nel pacchetto stesso — non un progetto separato) per configurare
+  provider/modello, chattare, gestire le sessioni, i cron job, i profili e
+  l'integrazione MCP direttamente dalla UI. Dalla 0.11.0 sostituisce la
+  dashboard (`hermes dashboard`), deprecata a monte dalla v1.0.0;
 - una CLI (`hermes`) raggiungibile via SSH, per lo stesso agente da
   terminale.
 
@@ -320,12 +321,12 @@ installa nulla a runtime per gli altri toolset (`security.allow_lazy_installs: f
   installerebbero a runtime (`npm install`, script di setup con
   `shell=True`) sono bloccati da `nginx.conf`, perché bypassavano il
   blocco delle installazioni a runtime che protegge questa App.
-- **Il token di sessione della dashboard sta nell'HTML del pannello**: dalla
-  v1.0.0 Hermes non lo mette più nella pagina e lo consegna con un link
-  monouso stampato su un terminale, che sotto Ingress nessuno vede. L'App ne
-  genera uno nuovo a ogni avvio, lo tiene in un file leggibile solo da root e
-  dall'utente `hermes`, e nginx lo inietta nell'HTML. Chi apre il pannello lo
-  riceve: è già vero che chi apre il pannello ha una shell (vedi sopra), ma
+- **Il token di sessione del pannello lo riceve chiunque apra il pannello**:
+  dalla v1.0.0 Hermes non lo mette più nella pagina e lo consegna con un
+  link monouso stampato su un terminale, che sotto Ingress nessuno vede.
+  L'App ne genera uno nuovo a ogni avvio, lo tiene in un file leggibile solo
+  da root e dall'utente `hermes`, e nginx lo scrive nella `sessionStorage`
+  della scheda con un piccolo script. Chi apre il pannello lo riceve: è già vero che chi apre il pannello ha una shell (vedi sopra), ma
   non aprire a terzi l'accesso a quella pagina (niente porta pubblica, niente
   proxy che la memorizzi).
 - **Il token di HA finisce nei backup di Home Assistant**: `.env` vive in

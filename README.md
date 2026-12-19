@@ -4,7 +4,7 @@
 
 Add-on per Home Assistant OS che esegue
 [Hermes Agent](https://github.com/NousResearch/hermes-agent) con la sua
-dashboard nativa come pannello nella sidebar (Ingress) e una CLI via SSH.
+Webapp come pannello nella sidebar (Ingress) e una CLI via SSH.
 
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-add--on%20locale-41BDF5?logo=home-assistant&logoColor=white)](https://www.home-assistant.io/addons/)
 [![Architetture](https://img.shields.io/badge/arch-aarch64%20%7C%20amd64-555)](hermes_agent/build.yaml)
@@ -44,7 +44,7 @@ Provato su Raspberry Pi 5 (aarch64) con HA OS. Il manifest dichiara anche
 
 ## Cosa fa
 
-- **Pannello nella sidebar**: la dashboard di Hermes dentro Home Assistant,
+- **Pannello nella sidebar**: la Webapp di Hermes dentro Home Assistant,
   dietro la sua autenticazione, senza esporre porte sulla rete locale.
 - **Canali di messaggistica**: Telegram e gli altri gateway supportati da
   Hermes, con un bot per profilo.
@@ -66,7 +66,7 @@ flowchart LR
     subgraph ADDON["add-on (container)"]
         direction TB
         NX["nginx :8099<br/>allow-list: solo Supervisor"]
-        NX -->|"loopback<br/>Host/Origin riscritti"| DASH["hermes dashboard<br/>127.0.0.1:8788"]
+        NX -->|"loopback<br/>Host/Origin riscritti"| DASH["Webapp (gateway)<br/>127.0.0.1:8788"]
         GW["hermes gateway<br/>(servizio s6)"]
         SSHD["sshd :2222<br/>solo a chiave"]
     end
@@ -136,8 +136,8 @@ hermes_agent/            # l'add-on (lo slug con cui appare nello Store)
   patches/               # patch applicate al frontend in fase di build
   translations/          # it.yaml (nativo) + en.yaml
   rootfs/                # file copiati nell'immagine
-    etc/s6-overlay/      # servizi: init-hermes, main-hermes, dashboard, nginx, sshd
-    etc/nginx/           # reverse proxy Ingress -> dashboard su loopback
+    etc/s6-overlay/      # servizi: init-hermes, main-hermes, nginx, sshd
+    etc/nginx/           # reverse proxy Ingress -> Webapp su loopback
     etc/ssh/             # sshd: solo chiave, solo utente hermes
     usr/local/bin/hermes # wrapper CLI che scende sempre a uid 1000
     usr/local/lib/hermes-ha/render_config.py   # applica i vincoli al config di Hermes

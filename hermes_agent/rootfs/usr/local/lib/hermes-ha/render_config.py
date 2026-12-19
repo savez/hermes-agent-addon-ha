@@ -230,6 +230,15 @@ def main() -> None:
     gateway["multiplex_profiles"] = True
     cfg["gateway"] = gateway
 
+    # ── Webapp al posto della dashboard (deprecata dalla v1.0.0) ────────────
+    # La serve il gateway (`main-hermes`) su loopback, dietro nginx: stessa
+    # porta che aveva la dashboard, così nginx e il watchdog non cambiano.
+    webapp = cfg.get("webapp") or {}
+    webapp["enabled"] = True
+    webapp["host"] = "127.0.0.1"
+    webapp["port"] = 8788
+    cfg["webapp"] = webapp
+
     # ── canale di aggiornamento: solo release, mai `main` ───────────────────
     # Per un'installazione da SORGENTE (la nostra: git clone, nessuno stamp di
     # pacchetto) il canale predefinito di Hermes è `main`, non `stable`
