@@ -1,5 +1,5 @@
 name: Hermes Agent
-version: "0.11.1"
+version: "0.12.0"
 slug: hermes_agent
 description: Hermes Agent (NousResearch) con la Webapp di Hermes come pannello e CLI via SSH
 url: https://github.com/NousResearch/hermes-agent
