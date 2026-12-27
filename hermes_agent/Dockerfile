@@ -12,7 +12,7 @@ ARG BUILD_FROM=ghcr.io/home-assistant/aarch64-base-debian:bookworm
 
 # uv da immagine ufficiale Astral (niente `curl | sh`). Allineato all'uv che
 # hermes-agent fissa in `pm/lock.json` al tag di HERMES_REF (0.13.5 per la
-# v0.22.5): il suo `uv.lock` è passato a `revision = 5` con il commit "uv
+# v0.22.5, invariato alla v1.1.1): il suo `uv.lock` è passato a `revision = 5` con il commit "uv
 # resolution works again on newest uv", e va letto da un uv recente quanto
 # quello che l'ha scritto. Da ricontrollare a ogni salto di versione.
 # Per un pin ancora più stretto aggiungi il digest: ghcr.io/astral-sh/uv:0.13.5@sha256:...
@@ -40,8 +40,8 @@ SHELL ["/bin/bash", "-c"]
 # HA_PLUGIN_SHA (sotto) e si ricontrolla PYTHON_VERSION — checklist in
 # CLAUDE.md.
 ARG HERMES_REPO=https://github.com/NousResearch/hermes-agent.git
-ARG HERMES_REF=v1.0.5
-ARG HERMES_COMMIT=e84079c39520fd83a678a41cbeaab2c01dc4c114
+ARG HERMES_REF=v1.1.1
+ARG HERMES_COMMIT=4f19896848cf7d09d934ec99c12f1c2e6c7de6ec
 # Extra di hermes-agent installati in fase di build. I provider non elencati
 # qui non potranno essere installati a runtime (lazy install disattivato).
 # OpenAI / OpenRouter / endpoint compatibili OpenAI sono già nel core.
@@ -61,7 +61,8 @@ ARG HERMES_EXTRAS="--extra all --extra anthropic --extra messaging"
 # the lockfile's supported environments" (incidente del 2026-10-12). Il lock
 # della v0.22.2 ha gli stessi marker (verificato il 2026-10-21), e così quello
 # della v0.22.5 (verificato il 2026-10-27) e della v0.23.1 (verificato il
-# 2026-11-11). Da ricontrollare a ogni salto di versione di hermes-agent.
+# 2026-11-11) e della v1.1.1 (verificato il 2026-12-27). Da ricontrollare a
+# ogni salto di versione di hermes-agent.
 ARG PYTHON_VERSION=3.14
 
 ENV DEBIAN_FRONTEND=noninteractive \
@@ -100,11 +101,11 @@ RUN set -eu; \
 # `homeassistant` è uscito dal core di Hermes nella v0.21.6 e a monte si
 # installa dal catalogo al primo avvio, ma solo con i lazy install attivi: da
 # noi sono spenti (regola #9), quindi lo mettiamo nell'immagine. Lo SHA è
-# quello di `plugin-catalog/homeassistant.yaml` di HERMES_REF (versione 2.0.5):
+# quello di `plugin-catalog/homeassistant.yaml` di HERMES_REF (versione 2.0.6):
 # va riallineato a ogni salto di versione di Hermes. Unica dipendenza aiohttp,
 # già nel venv (controllo di import sotto).
 ARG HA_PLUGIN_REPO=https://github.com/NousResearch/hermes-official-plugins.git
-ARG HA_PLUGIN_SHA=a2cd37a61a887b9f82125be046bb7e096e349610
+ARG HA_PLUGIN_SHA=29d4315d151fed9cd4c8c4e196f3dc5007ad4167
 RUN set -eu; \
     git clone --filter=blob:none --no-checkout "${HA_PLUGIN_REPO}" /tmp/official-plugins; \
     git -C /tmp/official-plugins checkout -q "${HA_PLUGIN_SHA}" -- homeassistant; \
@@ -263,7 +264,7 @@ RUN set -eux; \
 # pnpm è lo strumento di build del frontend, non serve a runtime: si scarica
 # nello stesso RUN e si cancella a fine build. Versione e checksum sono quelli
 # che `pm/lock.json` di HERMES_REF fissa per linux-arm64 e linux-x64 (12.15.0
-# alla v0.23.1): `node-deps.mjs` rifiuta qualunque altro pnpm. Il tarball
+# alla v0.23.1, invariato alla v1.1.1): `node-deps.mjs` rifiuta qualunque altro pnpm. Il tarball
 # `@pnpm/exe` contiene l'eseguibile nativo e il suo package.json, da cui
 # `node-deps.mjs` legge la versione. Store e cache stanno in /tmp/pnpm-xdg,
 # cancellato nello stesso RUN, perché non finiscano nel layer.

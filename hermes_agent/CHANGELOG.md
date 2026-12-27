@@ -1,5 +1,54 @@
 # Changelog
 
+## 0.12.0
+
+**Hermes Agent v1.1.1** (da v1.0.5, commit `4f19896`). Plugin ufficiale
+`homeassistant` riallineato allo SHA del catalogo di questo tag (`29d4315`,
+versione 2.0.6, prima 2.0.5): con `HASS_ENTITY_ALLOWLIST` o
+`HASS_ENTITY_DENYLIST` impostate controlla più modi di indicare un'entità.
+
+Cosa cambia a monte per chi usa l'App (note complete nella
+[v1.1.0](https://github.com/NousResearch/hermes-agent/releases/tag/v1.1.0)):
+
+- **Suggerimento del prossimo messaggio** attivo di default: fa una richiesta
+  in più al modello per ogni suggerimento. Si spegne con
+  `display.prompt_suggestions: false`.
+- **`/goal` arriva a 250 turni** (prima 20): per limitare la spesa c'è
+  `goals.max_turns`.
+- **Hermes può proporre cron** da approvare; `cron.proactive: false` li spegne.
+- **skills.sh e ClawHub non sono più sorgenti di skill**: quelle già installate
+  restano, senza aggiornamenti. Le skill revocate a monte non si caricano più.
+- **I comandi del terminale non vedono più i segreti** di Hermes, dei plugin e
+  degli header MCP; per i plugin c'è `terminal.env_passthrough`.
+- **I messaggi vocali non usano più un'API a pagamento** solo perché la chiave
+  c'è: per tenerla va impostato `stt.provider`.
+
+Nessuna modifica a nginx, agli script dei servizi o a `render_config.py`.
+
+- Controllati a monte, invariati: Python 3.14 e marker di `uv.lock`
+  (`revision = 5`), uv 0.13.5, pnpm 12.15.0 (stessi sha256),
+  `web/vite.config.ts`, `gateway_multiplex_mode.py`, `update_contract.py`,
+  chiave di sessione e CSP della Webapp. Il nuovo controllo "richiesta locale
+  diretta" di `web_server_boundary.py`, che esclude chi manda
+  `X-Forwarded-Prefix` come nginx, riguarda solo due campi diagnostici dello
+  stato.
+- Verificato nell'immagine arm64 costruita in locale (builder `kiri`), avviata
+  per intero con **s6 e bashio** contro un finto Supervisor che fa anche da
+  proxy Ingress (`172.30.32.2`, prefisso `/api/hassio_ingress/...`):
+  `hermes --version` dà v1.1.1 sul commit atteso; `/api/config` e
+  `/api/sessions` 200 col token e 401 senza o con un token errato; `/api/ws`,
+  `/api/pty` e il terminale (con ticket) si aprono; Chrome headless mostra la
+  Webapp già autenticata dentro un iframe; SSH con chiave e `hermes --tui`
+  partono; il token non compare nel log; con `ha_access: full` il plugin 2.0.6
+  si carica e il toolset `homeassistant` è attivo, con `terminal`, `file` e
+  `code_execution` spenti. Test del repo eseguiti nell'immagine, compresi
+  quelli contro il resolver reale dei toolset: 51 passati.
+- Il primo build si è fermato sul `git clone` con un HTTP 400 di GitHub; il
+  secondo, identico, è riuscito. Se succede sul dispositivo, riprovare.
+- **Non verificato:** Home Assistant reale (Ingress, MCP Server, API di Core),
+  chat con un modello vero, Telegram e gli altri canali, l'aggiornamento di una
+  `/data` esistente, il Pi, l'amd64.
+
 ## 0.11.1
 
 Ripubblica la 0.11.0 con la correzione dell'iframe: sul dispositivo girava ancora

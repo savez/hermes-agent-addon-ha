@@ -26,7 +26,7 @@ dipendenze a runtime senza passare dal controllo che blocca gli
 "Modello di sicurezza" sotto), non configurabili da questa App.
 
 Ogni versione dell'App installa **una versione fissa di `hermes-agent`**
-(dalla 0.10.0: v1.0.5), verificata al build sul suo commit. Il pulsante
+(dalla 0.12.0: v1.1.1), verificata al build sul suo commit. Il pulsante
 "Update" della dashboard è disattivato: Hermes si aggiorna aggiornando
 l'App (vedi "Aggiornare" sotto).
 
